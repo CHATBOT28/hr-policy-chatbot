@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Policy Chatbot</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg-gradient: linear-gradient(135deg, #f6f8fb 0%, #e5e9f0 100%);
+            --chat-bg: rgba(255, 255, 255, 0.85);
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+            --bot-msg-bg: #F3F4F6;
+            --user-msg-bg: var(--primary-color);
+            --user-msg-text: #FFFFFF;
+            --border-color: #E5E7EB;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: var(--text-main);
+        }
+
+        /* Glassmorphism Container */
+        .chat-container {
+            width: 750px;
+            max-width: 95vw;
+            height: 90vh;
+            background: var(--chat-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(255,255,255,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        /* Premium Header */
+        .chat-header {
+            background: rgba(255, 255, 255, 0.9);
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            z-index: 10;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-title-icon {
+            font-size: 28px;
+            background: linear-gradient(135deg, #4F46E5, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .chat-header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .chat-header p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Mode Toggle */
+        .mode-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #10B981; /* Green for online */
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.offline {
+            background-color: #9CA3AF; /* Grey for offline */
+            box-shadow: none;
+        }
+
+        /* Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #E5E7EB;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary-color);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Messages Area */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        .message {
+            max-width: 78%;
+            padding: 14px 18px;
+            border-radius: 18px;
+            font-size: 15px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            animation: slideUpFade 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        @keyframes slideUpFade {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-message {
+            background: var(--user-msg-bg);
+            color: var(--user-msg-text);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+        }
+
+        .bot-message {
+            background: var(--bot-msg-bg);
+            color: var(--text-main);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .error-message {
+            background: #FEF2F2;
+            color: #EF4444;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            border: 1px solid #FCA5A5;
+        }
+
+        /* Thinking Animation */
+        .thinking {
+            background: var(--bot-msg-bg);
+            color: var(--text-muted);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 14px 20px;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--text-muted);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Bottom Section (Quick Questions + Input) */
+        .bottom-section {
+            background: rgba(255,255,255,0.9);
+            border-top: 1px solid var(--border-color);
+            padding: 16px 24px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Quick Questions */
+        .quick-questions {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 6px;
+            scrollbar-width: none; /* Firefox */
+        }
+        .quick-questions::-webkit-scrollbar {
+            display: none; /* Chrome */
+        }
+
+        .quick-chip {
+            background: #F3F4F6;
+            color: var(--text-main);
+            border: 1px solid #E5E7EB;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+
+        .quick-chip:hover {
+            background: #E0E7FF;
+            color: var(--primary-color);
+            border-color: #C7D2FE;
+            transform: translateY(-1px);
+        }
+
+        /* Input Area */
+        .chat-input {
+            display: flex;
+            gap: 12px;
+            background: #FFFFFF;
+            padding: 6px;
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .chat-input:focus-within {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px 18px;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 15px;
+            color: var(--text-main);
+            font-family: inherit;
+        }
+
+        .chat-input input::placeholder {
+            color: #9CA3AF;
+        }
+
+        .chat-input input:disabled {
+            background: transparent;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .chat-input button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .chat-input button:hover:not(:disabled) {
+            background: var(--primary-hover);
+            transform: scale(1.05);
+        }
+
+        .chat-input button:disabled {
+            background: #D1D5DB;
+            cursor: not-allowed;
+        }
+
+        .chat-input button svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+            transform: translateX(1px); /* Slight optical alignment */
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="chat-header">
+            <div class="header-title">
+                <span class="header-title-icon">✨</span>
+                <div>
+                    <h1>HR Assistant</h1>
+                    <p>Powered by AI</p>
+                </div>
+            </div>
+            
+            <div class="mode-toggle">
+                <div id="statusDot" class="status-dot"></div>
+                <span id="modeText">Online</span>
+                <label class="switch">
+                    <input type="checkbox" id="modeSwitch" onchange="toggleMode()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Chat Messages -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot-message">
+                👋 Welcome to the intelligent HR Policy Assistant. I can help you with questions about leaves, salaries, attendance, and all other company policies. How can I assist you today?
+            </div>
+        </div>
+
+        <!-- Bottom Section -->
+        <div class="bottom-section">
+            <!-- Quick Questions -->
+            <div class="quick-questions">
+                <div class="quick-chip" onclick="sendQuickQuestion('What is the leave policy?')">What is the leave policy?</div>
+                <div class="quick-chip" onclick="sendQuickQuestion('What is the recruitment policy?')">What is the recruitment policy?</div>
+                <div class="quick-chip" onclick="sendQuickQuestion('What is the joining procedure?')">What is the joining procedure?</div>
+                <div class="quick-chip" onclick="sendQuickQuestion('Tell me about maternity leave.')">Tell me about maternity leave.</div>
+            </div>
+
+            <!-- Input -->
+            <div class="chat-input">
+                <input type="text" id="userInput" placeholder="Ask a question..." onkeypress="handleKeyPress(event)" />
+                <button id="sendBtn" onclick="sendMessage()">
+                    <!-- Send Icon -->
+                    <svg viewBox="0 0 24 24">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:5000/chat";
+        const TIMEOUT_MS = 60000; // 60 seconds
+        
+        let isOfflineMode = false;
+
+        // Clear history on page load/refresh
+        window.addEventListener("DOMContentLoaded", () => {
+            fetch("http://127.0.0.1:5000/clear", { method: "POST" })
+                .then(res => res.json())
+                .then(data => console.log("Backend history cleared:", data))
+                .catch(err => console.error("Could not clear history:", err));
+        });
+
+        function toggleMode() {
+            const toggle = document.getElementById("modeSwitch");
+            const modeText = document.getElementById("modeText");
+            const statusDot = document.getElementById("statusDot");
+            
+            isOfflineMode = toggle.checked;
+            
+            if (isOfflineMode) {
+                modeText.textContent = "Offline (Delayed)";
+                statusDot.classList.add("offline");
+            } else {
+                modeText.textContent = "Online";
+                statusDot.classList.remove("offline");
+            }
+        }
+
+        function sendQuickQuestion(text) {
+            const input = document.getElementById("userInput");
+            input.value = text;
+            sendMessage();
+        }
+
+        // Helper function for sleep
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        async function sendMessage() {
+            const input = document.getElementById("userInput");
+            const sendBtn = document.getElementById("sendBtn");
+            const question = input.value.trim();
+
+            if (!question) return;
+
+            // Show user message & disable controls
+            appendMessage(question, "user-message");
+            input.value = "";
+            sendBtn.disabled = true;
+            input.disabled = true;
+
+            // Show thinking indicator
+            const thinkingId = appendThinkingIndicator();
+
+            try {
+                // If offline mode is enabled, wait 2.5 minutes (150,000 ms) before making the request
+                if (isOfflineMode) {
+                    await sleep(150000); 
+                }
+
+                // Fetch with timeout via AbortController
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+                const response = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question }),
+                    signal: controller.signal,
+                });
+
+                clearTimeout(timer);
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => null);
+                    throw new Error(errData?.error || `Server returned ${response.status}`);
+                }
+
+                const data = await response.json();
+                removeMessage(thinkingId);
+
+                if (data.error) {
+                    appendMessage("⚠️ " + data.error, "error-message");
+                } else {
+                    appendMessage(data.answer, "bot-message");
+                }
+
+            } catch (error) {
+                removeMessage(thinkingId);
+                if (error.name === "AbortError") {
+                    appendMessage("⏱️ Request timed out. The server may be busy — please try again.", "error-message");
+                } else if (error.message.includes("Failed to fetch") || error.message.includes("NetworkError")) {
+                    appendMessage("🔌 Could not connect to server. Make sure app.py is running.", "error-message");
+                } else {
+                    appendMessage("❌ " + error.message, "error-message");
+                }
+            }
+
+            // Re-enable controls
+            sendBtn.disabled = false;
+            input.disabled = false;
+            input.focus();
+        }
+
+        function appendMessage(text, className) {
+            const messages = document.getElementById("chatMessages");
+            const div = document.createElement("div");
+            const id = "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+            div.id = id;
+            div.className = "message " + className;
+            div.textContent = text;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+            return id;
+        }
+
+        function appendThinkingIndicator() {
+            const messages = document.getElementById("chatMessages");
+            const div = document.createElement("div");
+            const id = "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+            div.id = id;
+            div.className = "thinking";
+            div.innerHTML = `<div class="dot"></div><div class="dot"></div><div class="dot"></div>`;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+            return id;
+        }
+
+        function removeMessage(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === "Enter") sendMessage();
+        }
+    </script>
+</body>
+</html>

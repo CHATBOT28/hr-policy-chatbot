@@ -1,0 +1,7 @@
+{
+    "python.defaultInterpreterPath": "c:\\Users\\fasil\\OneDrive\\Desktop\\Internship\\venv\\Scripts\\python.exe",
+    "python.pythonPath": "c:\\Users\\fasil\\OneDrive\\Desktop\\Internship\\venv\\Scripts\\python.exe",
+    "python.analysis.extraPaths": [
+        "c:\\Users\\fasil\\OneDrive\\Desktop\\Internship\\venv\\Lib\\site-packages"
+    ]
+}
