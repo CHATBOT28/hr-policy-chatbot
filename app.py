@@ -172,4 +172,4 @@ def health():
 
 
 if __name__ == "__main__":
-    app.run(debug=False, port=5000, threaded=True)
+    app.run(debug=False, port=7860, host="0.0.0.0", threaded=True)
